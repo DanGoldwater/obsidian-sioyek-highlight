@@ -2,7 +2,6 @@
   "name": "obsidian-sioyek-highlight",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "dependencies": {
     "pdfjs-dist": "^5.4.149",
     "sql.js": "^1.13.0"
@@ -12,7 +11,8 @@
     "dev": "node esbuild.config.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "smoke": "bun scripts/smoke-test.ts"
+    "smoke": "bun scripts/smoke-test.ts",
+    "validate:package": "node scripts/validate-package.cjs"
   },
   "devDependencies": {
     "@types/node": "^24.1.0",
