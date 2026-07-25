@@ -53,6 +53,9 @@ describe("startup PDF discovery", () => {
     expect(vault.files.has("Root.md")).toBe(false);
     expect(vault.files.has("Attachments/Ignored.md")).toBe(false);
     expect(vault.files.get("Papers/New.md")).toContain("<!-- sioyek-highlights:start -->");
+    expect(vault.files.get("Papers/New.md")).toContain(
+      "<!-- sioyek-pdf:path=Papers%2FNew.PDF -->",
+    );
     expect(vault.files.get("Papers/Existing.md")).toMatch(
       /^# My irreplaceable notes\n\n<!-- sioyek-highlights:start -->/,
     );

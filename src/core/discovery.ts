@@ -47,12 +47,12 @@ export async function discoverPdfs(
       const notePath = notePathFor(pdf);
       const existing = vault.getAbstractFileByPath(notePath) as VaultFile | null;
       if (!existing) {
-        await vault.create(notePath, adoptNote(""));
+        await vault.create(notePath, adoptNote("", pdf.path));
         continue;
       }
 
       const before = await vault.read(existing);
-      const after = adoptNote(before);
+      const after = adoptNote(before, pdf.path);
       if (after !== before) await vault.modify(existing, after);
     } catch (error) {
       onProblem(pdf.path, error);

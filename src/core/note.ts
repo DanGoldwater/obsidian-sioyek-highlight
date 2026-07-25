@@ -14,11 +14,14 @@ export interface ImportedHighlight {
   endY: number;
 }
 
-export function initialManagedSection(): string {
-  return `${START_MARKER}\n## Sioyek highlights\n\n_No highlights yet._\n${END_MARKER}`;
+export function initialManagedSection(sourcePath = ""): string {
+  const source = sourcePath
+    ? `\n<!-- sioyek-pdf:path=${encodeURIComponent(sourcePath)} -->`
+    : "";
+  return `${START_MARKER}${source}\n## Sioyek highlights\n\n_No highlights yet._\n${END_MARKER}`;
 }
 
-export function adoptNote(content: string): string {
+export function adoptNote(content: string, sourcePath = ""): string {
   const starts = count(content, START_MARKER);
   const ends = count(content, END_MARKER);
   if (starts === 1 && ends === 1 && content.indexOf(START_MARKER) < content.indexOf(END_MARKER)) {
@@ -29,7 +32,7 @@ export function adoptNote(content: string): string {
   }
 
   const separator = content.length === 0 || content.endsWith("\n") ? "" : "\n";
-  return `${content}${separator}\n${initialManagedSection()}\n`;
+  return `${content}${separator}\n${initialManagedSection(sourcePath)}\n`;
 }
 
 export function updateManagedSection(
@@ -71,6 +74,7 @@ function renderManagedSection(highlights: ImportedHighlight[], sourcePath: strin
 
   return [
     START_MARKER,
+    `<!-- sioyek-pdf:path=${encodeURIComponent(sourcePath)} -->`,
     "<!-- sioyek-source:present -->",
     "## Sioyek highlights",
     "",
