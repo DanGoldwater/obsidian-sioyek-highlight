@@ -63,6 +63,23 @@ assert(once.includes("id=smoke-uuid-1"), "stable highlight identity is absent");
 assert(once.includes("Adopted+%C3%9Cnicode.pdf"), "Unicode/space-safe source link is absent");
 assert(once.includes("Page 1") && once.includes("Page 2"), "PDF page numbers were not calculated");
 assert(once === twice, "second synchronization changed an unchanged note");
+
+await updateDatabase(dbPath);
+const updatedRows = await readSioyekHighlights(dbPath, wasm);
+await syncHighlightsToVault(vault, root, updatedRows, ["Attachments"], (problem) => problems.push(problem));
+const updated = await readFile(path.join(papers, "Adopted Ünicode.md"), "utf8");
+assert(updated.includes("**Comment:** edited smoke comment"), "edited comment was not reconciled");
+assert(!updated.includes("Second page"), "deleted highlight was not removed");
+assert(updated.startsWith(adoptedOriginal), "source updates changed handwritten content");
+
+const validDatabase = await readFile(dbPath);
+await writeFile(dbPath, "not a sqlite database");
+await expectFailure(() => readSioyekHighlights(dbPath, wasm), "corrupt Sioyek data was accepted");
+assert(
+  (await readFile(path.join(papers, "Adopted Ünicode.md"), "utf8")) === updated,
+  "a source read failure erased the last imported snapshot",
+);
+await writeFile(dbPath, validDatabase);
 console.log("Smoke test passed:", path.relative(process.cwd(), root));
 
 async function makePdf(target: string): Promise<void> {
@@ -87,6 +104,20 @@ async function makeDatabase(target: string, pdfPath: string): Promise<void> {
   db.run("INSERT INTO highlights (document_path, desc, text_annot, type, creation_time, modification_time, uuid, begin_x, begin_y, end_x, end_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
     pdfPath, "First page", "smoke comment", "a", "2026", "2026", "smoke-uuid-1", 10, 100, 70, 120,
   ]);
+  await writeFile(target, db.export());
+  db.close();
+}
+
+async function updateDatabase(target: string): Promise<void> {
+  // Ensure the filesystem freshness key changes even on coarse timestamp filesystems.
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const SQL = await initSqlJs({ locateFile: () => wasm });
+  const db = new SQL.Database(await readFile(target));
+  db.run("UPDATE highlights SET text_annot = ? WHERE uuid = ?", [
+    "edited smoke comment",
+    "smoke-uuid-1",
+  ]);
+  db.run("DELETE FROM highlights WHERE uuid = ?", ["smoke-uuid-2"]);
   await writeFile(target, db.export());
   db.close();
 }
@@ -134,4 +165,13 @@ function toFile(filePath: string): VaultFile {
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
+}
+
+async function expectFailure(action: () => Promise<unknown>, message: string): Promise<void> {
+  try {
+    await action();
+  } catch {
+    return;
+  }
+  throw new Error(message);
 }

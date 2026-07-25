@@ -9,7 +9,7 @@ import {
 } from "obsidian";
 import path from "node:path";
 import { discoverPdfs, isEligiblePdf } from "./core/discovery";
-import { markSourceMissing } from "./core/note";
+import { markSiblingSourceMissing, moveSiblingNote, siblingNotePath } from "./core/lifecycle";
 import { syncHighlightsToVault } from "./core/sync";
 import { defaultSioyekDatabasePath, readSioyekHighlights } from "./sioyek/database";
 import { defaultSioyekExecutable, openExactPosition } from "./sioyek/launch";
@@ -144,17 +144,16 @@ export default class SioyekHighlightsPlugin extends Plugin {
     const wasManaged = this.managedPdfPaths.delete(oldPdfPath);
     if (!isEligiblePdf(pdf, this.settings.excludedFolders)) return;
     this.managedPdfPaths.add(pdf.path);
-    const oldNotePath = oldPdfPath.replace(/\.pdf$/i, ".md");
-    const newNotePath = pdf.path.replace(/\.pdf$/i, ".md");
-    const oldNote = this.app.vault.getAbstractFileByPath(oldNotePath);
-    if (wasManaged && oldNote instanceof TFile && oldNotePath !== newNotePath) {
-      if (this.app.vault.getAbstractFileByPath(newNotePath)) {
-        this.settings.moveConflicts[pdf.path] = oldNotePath;
+    if (wasManaged) {
+      const result = await moveSiblingNote(this.app.vault, oldPdfPath, pdf.path);
+      if (result.status === "conflict") {
+        this.settings.moveConflicts[pdf.path] = result.oldNotePath;
         await this.saveData(this.settings);
-        new Notice(`Sioyek Highlights: cannot move ${oldNotePath}; ${newNotePath} already exists`);
+        new Notice(
+          `Sioyek Highlights: cannot move ${result.oldNotePath}; ${result.newNotePath} already exists`,
+        );
         return;
       }
-      await this.app.vault.rename(oldNote, newNotePath);
     }
     await this.syncAll();
   }
@@ -163,13 +162,13 @@ export default class SioyekHighlightsPlugin extends Plugin {
     let changed = false;
     for (const [pdfPath, oldNotePath] of Object.entries(this.settings.moveConflicts)) {
       const pdf = this.app.vault.getAbstractFileByPath(pdfPath);
-      const destination = this.app.vault.getAbstractFileByPath(pdfPath.replace(/\.pdf$/i, ".md"));
+      const destination = this.app.vault.getAbstractFileByPath(siblingNotePath(pdfPath));
       const oldNote = this.app.vault.getAbstractFileByPath(oldNotePath);
       if (!(pdf instanceof TFile)) {
         delete this.settings.moveConflicts[pdfPath];
         changed = true;
       } else if (!destination && oldNote instanceof TFile) {
-        await this.app.vault.rename(oldNote, pdfPath.replace(/\.pdf$/i, ".md"));
+        await this.app.vault.rename(oldNote, siblingNotePath(pdfPath));
         delete this.settings.moveConflicts[pdfPath];
         changed = true;
       }
@@ -179,15 +178,11 @@ export default class SioyekHighlightsPlugin extends Plugin {
 
   private async handlePdfDeletion(pdfPath: string): Promise<void> {
     if (!this.managedPdfPaths.delete(pdfPath)) return;
-    const note = this.app.vault.getAbstractFileByPath(pdfPath.replace(/\.pdf$/i, ".md"));
-    if (!(note instanceof TFile)) return;
     try {
-      const before = await this.app.vault.read(note);
-      const after = markSourceMissing(before);
-      if (after !== before) await this.app.vault.modify(note, after);
+      await markSiblingSourceMissing(this.app.vault, pdfPath);
     } catch (error) {
-      console.error(`Sioyek Highlights could not mark ${note.path} missing`, error);
-      new Notice(`Sioyek Highlights: could not mark ${note.path} as missing`);
+      console.error(`Sioyek Highlights could not mark ${pdfPath} missing`, error);
+      new Notice(`Sioyek Highlights: could not mark ${pdfPath} as missing`);
     }
   }
 }
