@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { homedir, platform } from "node:os";
 import path from "node:path";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
@@ -18,6 +18,7 @@ export interface SioyekRow {
 }
 
 let sqlPromise: Promise<SqlJsStatic> | undefined;
+const databaseCache = new Map<string, { key: string; rows: SioyekRow[] }>();
 
 export function defaultSioyekDatabasePath(
   os = platform(),
@@ -32,7 +33,15 @@ export async function readSioyekHighlights(
   databasePath: string,
   wasmPath: string,
 ): Promise<SioyekRow[]> {
+  const before = await stableStat(databasePath);
+  const key = `${before.size}:${before.mtimeMs}`;
+  const cached = databaseCache.get(databasePath);
+  if (cached?.key === key) return cached.rows;
   const bytes = await readFile(databasePath);
+  const after = await stat(databasePath);
+  if (after.size !== before.size || after.mtimeMs !== before.mtimeMs) {
+    throw new Error("Sioyek database changed while it was being read; retrying on the next sync");
+  }
   const SQL = await (sqlPromise ??= initSqlJs({ locateFile: () => wasmPath }));
   let db: Database | undefined;
   try {
@@ -46,8 +55,11 @@ export async function readSioyekHighlights(
       : `SELECT document_path, desc, NULL, type, begin_x, begin_y, end_x, end_y,
                 'legacy:' || id, NULL, NULL
            FROM highlights`)[0];
-    if (!result) return [];
-    return result.values.map((row) => ({
+    if (!result) {
+      databaseCache.set(databasePath, { key, rows: [] });
+      return [];
+    }
+    const rows = result.values.map((row) => ({
       documentPath: String(row[0]),
       text: String(row[1] ?? ""),
       comment: row[2] == null || row[2] === "" ? undefined : String(row[2]),
@@ -60,9 +72,21 @@ export async function readSioyekHighlights(
       createdAt: row[9] == null ? undefined : String(row[9]),
       modifiedAt: row[10] == null ? undefined : String(row[10]),
     }));
+    databaseCache.set(databasePath, { key, rows });
+    return rows;
   } finally {
     db?.close();
   }
+}
+
+async function stableStat(databasePath: string): Promise<{ size: number; mtimeMs: number }> {
+  const first = await stat(databasePath);
+  await new Promise((resolve) => setTimeout(resolve, 75));
+  const second = await stat(databasePath);
+  if (first.size !== second.size || first.mtimeMs !== second.mtimeMs) {
+    throw new Error("Sioyek database is being updated; retrying on the next sync");
+  }
+  return second;
 }
 
 function assertReadable(db: Database): string[] {

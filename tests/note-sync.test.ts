@@ -3,6 +3,7 @@ import {
   END_MARKER,
   ManagedSectionError,
   START_MARKER,
+  markSourceMissing,
   updateManagedSection,
 } from "../src/core/note";
 
@@ -34,5 +35,22 @@ describe("managed highlight synchronization", () => {
     expect(() =>
       updateManagedSection(`${START_MARKER}\na\n${END_MARKER}\n${END_MARKER}`, [], "/a.pdf"),
     ).toThrow(ManagedSectionError);
+  });
+
+  it("retains the full note and last highlight snapshot when its PDF is deleted", () => {
+    const synchronized = updateManagedSection(
+      `User before\n\n${START_MARKER}\nold\n${END_MARKER}\n\nUser after\n`,
+      [{ id: "kept", text: "Last known highlight", page: 3, beginX: 1, beginY: 2, endX: 3, endY: 4 }],
+      "/vault/Papers/Book.pdf",
+    );
+
+    const missing = markSourceMissing(synchronized);
+
+    expect(missing.replace("<!-- sioyek-source:missing -->", "<!-- sioyek-source:present -->")).toBe(
+      synchronized,
+    );
+    expect(missing).toContain("Last known highlight");
+    expect(missing).toMatch(/^User before/);
+    expect(missing).toMatch(/User after\n$/);
   });
 });

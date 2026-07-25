@@ -2,7 +2,7 @@ import path from "node:path";
 import type { ImportedHighlight } from "./note";
 import { updateManagedSection } from "./note";
 import { isEligiblePdf, notePathFor, type DiscoveryVault, type VaultFile } from "./discovery";
-import { locatePdfPosition } from "./page";
+import { locatePdfPositions } from "./page";
 import type { SioyekRow } from "../sioyek/database";
 
 export interface SyncProblem {
@@ -31,9 +31,15 @@ export async function syncHighlightsToVault(
     try {
       const absolutePdfPath = path.resolve(vaultBasePath, pdf.path);
       const sourceRows = rowsByPath.get(normalizedAbsolute(absolutePdfPath)) ?? [];
-      const imported = await Promise.all(
-        sourceRows.map(async (row): Promise<ImportedHighlight> => {
-          const location = await locatePdfPosition(absolutePdfPath, row.beginX, row.beginY);
+      const locations = sourceRows.length
+        ? await locatePdfPositions(
+            absolutePdfPath,
+            sourceRows.map((row) => ({ x: row.beginX, y: row.beginY })),
+          )
+        : [];
+      const imported = sourceRows.map(
+        (row, index): ImportedHighlight => {
+          const location = locations[index]!;
           return {
             id: row.id,
             text: row.text,
@@ -44,7 +50,7 @@ export async function syncHighlightsToVault(
             endX: row.endX,
             endY: row.endY,
           };
-        }),
+        },
       );
       const note = vault.getAbstractFileByPath(notePathFor(pdf)) as VaultFile | null;
       if (!note) throw new Error(`Missing sibling note for ${pdf.path}`);
