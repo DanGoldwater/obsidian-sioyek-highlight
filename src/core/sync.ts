@@ -16,6 +16,7 @@ export async function syncHighlightsToVault(
   rows: SioyekRow[],
   excludedFolders: string[],
   onProblem: (problem: SyncProblem) => void = () => {},
+  ignoredPdfPaths: ReadonlySet<string> = new Set(),
 ): Promise<void> {
   const rowsByPath = new Map<string, SioyekRow[]>();
   for (const row of rows) {
@@ -23,7 +24,9 @@ export async function syncHighlightsToVault(
     rowsByPath.set(key, [...(rowsByPath.get(key) ?? []), row]);
   }
 
-  const pdfs = vault.getFiles().filter((file) => isEligiblePdf(file, excludedFolders));
+  const pdfs = vault
+    .getFiles()
+    .filter((file) => isEligiblePdf(file, excludedFolders) && !ignoredPdfPaths.has(file.path));
   for (const pdf of pdfs) {
     try {
       const absolutePdfPath = path.resolve(vaultBasePath, pdf.path);

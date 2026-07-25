@@ -38,8 +38,11 @@ export async function discoverPdfs(
   vault: DiscoveryVault,
   excludedFolders: string[],
   onProblem: (path: string, error: unknown) => void = () => {},
+  ignoredPdfPaths: ReadonlySet<string> = new Set(),
 ): Promise<void> {
-  for (const pdf of vault.getFiles().filter((file) => isEligiblePdf(file, excludedFolders))) {
+  for (const pdf of vault
+    .getFiles()
+    .filter((file) => isEligiblePdf(file, excludedFolders) && !ignoredPdfPaths.has(file.path))) {
     try {
       const notePath = notePathFor(pdf);
       const existing = vault.getAbstractFileByPath(notePath) as VaultFile | null;

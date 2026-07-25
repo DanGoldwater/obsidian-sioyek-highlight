@@ -19,6 +19,7 @@ interface SioyekSettings {
   databasePath: string;
   executablePath: string;
   pollIntervalSeconds: number;
+  moveConflicts: Record<string, string>;
 }
 
 const DEFAULT_SETTINGS: SioyekSettings = {
@@ -26,6 +27,7 @@ const DEFAULT_SETTINGS: SioyekSettings = {
   databasePath: "",
   executablePath: "",
   pollIntervalSeconds: 3,
+  moveConflicts: {},
 };
 
 export default class SioyekHighlightsPlugin extends Plugin {
@@ -89,13 +91,24 @@ export default class SioyekHighlightsPlugin extends Plugin {
 
   async syncAll(): Promise<void> {
     try {
+      await this.resolveMoveConflicts();
       const problems: string[] = [];
-      await discoverPdfs(this.app.vault, this.settings.excludedFolders, (affectedPath, error) =>
-        problems.push(`${affectedPath}: ${error instanceof Error ? error.message : String(error)}`),
+      const conflictedPaths = new Set(Object.keys(this.settings.moveConflicts));
+      await discoverPdfs(
+        this.app.vault,
+        this.settings.excludedFolders,
+        (affectedPath, error) =>
+          problems.push(`${affectedPath}: ${error instanceof Error ? error.message : String(error)}`),
+        conflictedPaths,
       );
       this.managedPdfPaths.clear();
       for (const file of this.app.vault.getFiles()) {
-        if (isEligiblePdf(file, this.settings.excludedFolders)) this.managedPdfPaths.add(file.path);
+        if (
+          isEligiblePdf(file, this.settings.excludedFolders) &&
+          !conflictedPaths.has(file.path)
+        ) {
+          this.managedPdfPaths.add(file.path);
+        }
       }
       const basePath = this.vaultBasePath();
       const databasePath = this.settings.databasePath || defaultSioyekDatabasePath();
@@ -108,6 +121,7 @@ export default class SioyekHighlightsPlugin extends Plugin {
         this.settings.excludedFolders,
         ({ path: affectedPath, error }) =>
           problems.push(`${affectedPath}: ${error instanceof Error ? error.message : String(error)}`),
+        conflictedPaths,
       );
       if (problems.length) {
         console.error("Sioyek Highlights document errors", problems);
@@ -135,12 +149,32 @@ export default class SioyekHighlightsPlugin extends Plugin {
     const oldNote = this.app.vault.getAbstractFileByPath(oldNotePath);
     if (wasManaged && oldNote instanceof TFile && oldNotePath !== newNotePath) {
       if (this.app.vault.getAbstractFileByPath(newNotePath)) {
+        this.settings.moveConflicts[pdf.path] = oldNotePath;
+        await this.saveData(this.settings);
         new Notice(`Sioyek Highlights: cannot move ${oldNotePath}; ${newNotePath} already exists`);
         return;
       }
       await this.app.vault.rename(oldNote, newNotePath);
     }
     await this.syncAll();
+  }
+
+  private async resolveMoveConflicts(): Promise<void> {
+    let changed = false;
+    for (const [pdfPath, oldNotePath] of Object.entries(this.settings.moveConflicts)) {
+      const pdf = this.app.vault.getAbstractFileByPath(pdfPath);
+      const destination = this.app.vault.getAbstractFileByPath(pdfPath.replace(/\.pdf$/i, ".md"));
+      const oldNote = this.app.vault.getAbstractFileByPath(oldNotePath);
+      if (!(pdf instanceof TFile)) {
+        delete this.settings.moveConflicts[pdfPath];
+        changed = true;
+      } else if (!destination && oldNote instanceof TFile) {
+        await this.app.vault.rename(oldNote, pdfPath.replace(/\.pdf$/i, ".md"));
+        delete this.settings.moveConflicts[pdfPath];
+        changed = true;
+      }
+    }
+    if (changed) await this.saveData(this.settings);
   }
 
   private async handlePdfDeletion(pdfPath: string): Promise<void> {

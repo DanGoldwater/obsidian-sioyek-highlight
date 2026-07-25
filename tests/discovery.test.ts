@@ -74,4 +74,15 @@ describe("startup PDF discovery", () => {
     );
     expect(vault.files.get("Papers/Healthy.md")).toContain("sioyek-highlights:start");
   });
+
+  it("does not adopt a destination note while a PDF move conflict is unresolved", async () => {
+    const vault = new MemoryVault({
+      "Books/Moved.pdf": "",
+      "Books/Moved.md": "Destination user's note\n",
+    });
+
+    await discoverPdfs(vault, [], undefined, new Set(["Books/Moved.pdf"]));
+
+    expect(vault.files.get("Books/Moved.md")).toBe("Destination user's note\n");
+  });
 });
