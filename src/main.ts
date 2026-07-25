@@ -13,6 +13,7 @@ import { markSiblingSourceMissing, moveSiblingNote, siblingNotePath } from "./co
 import { syncHighlightsToVault } from "./core/sync";
 import { defaultSioyekDatabasePath, readSioyekHighlights } from "./sioyek/database";
 import { defaultSioyekExecutable, openExactPosition } from "./sioyek/launch";
+import { CoalescingRunner } from "./core/coalescing-runner";
 
 interface SioyekSettings {
   excludedFolders: string[];
@@ -33,6 +34,7 @@ const DEFAULT_SETTINGS: SioyekSettings = {
 export default class SioyekHighlightsPlugin extends Plugin {
   settings = DEFAULT_SETTINGS;
   private readonly managedPdfPaths = new Set<string>();
+  private readonly syncRunner = new CoalescingRunner(() => this.syncAll());
 
   async onload(): Promise<void> {
     this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
@@ -40,13 +42,13 @@ export default class SioyekHighlightsPlugin extends Plugin {
     this.addCommand({
       id: "sync-sioyek-highlights",
       name: "Sync Sioyek highlights",
-      callback: () => void this.syncAll(),
+      callback: () => void this.requestSync(),
     });
 
     this.registerEvent(
       this.app.vault.on("create", (file) => {
         if (file instanceof TFile && isEligiblePdf(file, this.settings.excludedFolders)) {
-          void this.syncAll();
+          void this.requestSync();
         }
       }),
     );
@@ -83,10 +85,14 @@ export default class SioyekHighlightsPlugin extends Plugin {
       }
     });
 
-    this.app.workspace.onLayoutReady(() => void this.syncAll());
+    this.app.workspace.onLayoutReady(() => void this.requestSync());
     this.registerInterval(
-      window.setInterval(() => void this.syncAll(), this.settings.pollIntervalSeconds * 1000),
+      window.setInterval(() => void this.requestSync(), this.settings.pollIntervalSeconds * 1000),
     );
+  }
+
+  requestSync(): Promise<void> {
+    return this.syncRunner.run();
   }
 
   async syncAll(): Promise<void> {
@@ -155,7 +161,7 @@ export default class SioyekHighlightsPlugin extends Plugin {
         return;
       }
     }
-    await this.syncAll();
+    await this.requestSync();
   }
 
   private async resolveMoveConflicts(): Promise<void> {
@@ -206,7 +212,7 @@ class SioyekSettingTab extends PluginSettingTab {
               .map((path) => path.trim())
               .filter(Boolean);
             await this.plugin.saveData(this.plugin.settings);
-            await this.plugin.syncAll();
+            await this.plugin.requestSync();
           }),
       );
     new Setting(this.containerEl)
@@ -216,7 +222,7 @@ class SioyekSettingTab extends PluginSettingTab {
         text.setValue(this.plugin.settings.databasePath).onChange(async (value) => {
           this.plugin.settings.databasePath = value.trim();
           await this.plugin.saveData(this.plugin.settings);
-          await this.plugin.syncAll();
+          await this.plugin.requestSync();
         }),
       );
     new Setting(this.containerEl)
