@@ -11,7 +11,7 @@ Sioyek derives its data directory from Qt:
   `~/.local/share/sioyek`.
 - macOS: `~/Library/Application Support/sioyek`.
 
-Current Sioyek uses `shared.db` for globally shareable data (including highlights)
+Current development Sioyek and stable Sioyek 2 use `shared.db` for globally shareable data (including highlights)
 and `local.db` for path/hash associations. Older installations used `test.db`;
 current startup migration splits that database into the two current databases.
 The plugin exposes a database override because custom builds and Sioyek's
@@ -25,21 +25,26 @@ Evidence:
 
 ## Highlight schema and identity
 
-The `highlights` table contains:
+Current development builds use a `highlights` table containing:
 
 `document_path`, `desc`, `text_annot`, `type`, `creation_time`,
 `modification_time`, `uuid`, `begin_x`, `begin_y`, `end_x`, and `end_y`.
 
-`uuid` is Sioyek's stable highlight identity. `begin_y`, then `begin_x`, provides
+Stable Sioyek 2.0 has an earlier form of this table with `id`, path, description,
+type, and coordinates, but without UUID, comment, or timestamp columns. Its
+primary-key row ID is stable across edits and is used as the legacy identity.
+Comments are imported when the Sioyek schema exposes them.
+
+`uuid` is current Sioyek's stable highlight identity. `begin_y`, then `begin_x`, provides
 document order; UUID is used as the deterministic final tie-breaker. The text
 annotation is the comment. Highlights are related to documents by the stored
 path. The plugin only accepts an exact normalized absolute-path match and does
 not guess by basename.
 
 The schema is an internal Sioyek implementation detail, not a documented public
-API. Therefore the plugin validates table columns and database integrity before
-using a snapshot. An unknown schema is a read failure, never an empty highlight
-set.
+API. Therefore the plugin explicitly supports and tests both known schemas,
+validates table columns and database integrity before using a snapshot, and
+treats any unknown schema as a read failure rather than an empty highlight set.
 
 Evidence:
 

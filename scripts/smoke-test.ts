@@ -76,14 +76,15 @@ async function makeDatabase(target: string, pdfPath: string): Promise<void> {
   const SQL = await initSqlJs({ locateFile: () => wasm });
   const db = new SQL.Database();
   db.run(`CREATE TABLE highlights (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     document_path TEXT, desc TEXT, text_annot TEXT, type char,
     creation_time timestamp, modification_time timestamp, uuid TEXT,
     begin_x real, begin_y real, end_x real, end_y real
   )`);
-  db.run("INSERT INTO highlights VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+  db.run("INSERT INTO highlights (document_path, desc, text_annot, type, creation_time, modification_time, uuid, begin_x, begin_y, end_x, end_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
     pdfPath, "Second page", null, "a", "2026", "2026", "smoke-uuid-2", 20, 650, 80, 670,
   ]);
-  db.run("INSERT INTO highlights VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+  db.run("INSERT INTO highlights (document_path, desc, text_annot, type, creation_time, modification_time, uuid, begin_x, begin_y, end_x, end_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
     pdfPath, "First page", "smoke comment", "a", "2026", "2026", "smoke-uuid-1", 10, 100, 70, 120,
   ]);
   await writeFile(target, db.export());
