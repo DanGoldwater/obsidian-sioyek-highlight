@@ -37,17 +37,22 @@ export function notePathFor(file: VaultFile): string {
 export async function discoverPdfs(
   vault: DiscoveryVault,
   excludedFolders: string[],
+  onProblem: (path: string, error: unknown) => void = () => {},
 ): Promise<void> {
   for (const pdf of vault.getFiles().filter((file) => isEligiblePdf(file, excludedFolders))) {
-    const notePath = notePathFor(pdf);
-    const existing = vault.getAbstractFileByPath(notePath) as VaultFile | null;
-    if (!existing) {
-      await vault.create(notePath, adoptNote(""));
-      continue;
-    }
+    try {
+      const notePath = notePathFor(pdf);
+      const existing = vault.getAbstractFileByPath(notePath) as VaultFile | null;
+      if (!existing) {
+        await vault.create(notePath, adoptNote(""));
+        continue;
+      }
 
-    const before = await vault.read(existing);
-    const after = adoptNote(before);
-    if (after !== before) await vault.modify(existing, after);
+      const before = await vault.read(existing);
+      const after = adoptNote(before);
+      if (after !== before) await vault.modify(existing, after);
+    } catch (error) {
+      onProblem(pdf.path, error);
+    }
   }
 }

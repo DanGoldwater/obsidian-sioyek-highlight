@@ -3,16 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "pdfjs-dist": "^5.4.149",
+    "sql.js": "^1.13.0"
+  },
   "scripts": {
     "build": "node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "smoke": "bun scripts/smoke-test.ts"
   },
   "devDependencies": {
     "@types/node": "^24.1.0",
+    "@types/sql.js": "^1.4.9",
     "esbuild": "^0.25.8",
     "obsidian": "^1.8.7",
+    "pdf-lib": "^1.17.1",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   }

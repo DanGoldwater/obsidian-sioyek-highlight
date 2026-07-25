@@ -57,4 +57,21 @@ describe("startup PDF discovery", () => {
       /^# My irreplaceable notes\n\n<!-- sioyek-highlights:start -->/,
     );
   });
+
+  it("isolates a damaged note so unrelated PDFs are still discovered", async () => {
+    const vault = new MemoryVault({
+      "Papers/Broken.pdf": "",
+      "Papers/Broken.md": "<!-- sioyek-highlights:start -->\nmissing end",
+      "Papers/Healthy.pdf": "",
+    });
+    const problems: string[] = [];
+
+    await discoverPdfs(vault, [], (path) => problems.push(path));
+
+    expect(problems).toEqual(["Papers/Broken.pdf"]);
+    expect(vault.files.get("Papers/Broken.md")).toBe(
+      "<!-- sioyek-highlights:start -->\nmissing end",
+    );
+    expect(vault.files.get("Papers/Healthy.md")).toContain("sioyek-highlights:start");
+  });
 });
