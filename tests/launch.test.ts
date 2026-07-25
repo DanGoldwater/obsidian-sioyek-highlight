@@ -15,17 +15,18 @@ describe("exact Sioyek source links", () => {
     );
     await chmod(executable, 0o755);
 
-    await openExactPosition(executable, "/vault/Papers/Ünicode book.pdf", 12.5, 600.25);
+    await openExactPosition(executable, "/vault/Papers/Ünicode book.pdf", 2, 212.5, 100.25);
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(await readFile(log, "utf8")).toBe(
       [
         "/vault/Papers/Ünicode book.pdf",
-        "--call-end--",
-        "--execute-command",
-        "set_view_state",
-        "--execute-command-data",
-        "12.5 600.25 1 1",
+        "--page",
+        "2",
+        "--xloc",
+        "212.5",
+        "--yloc",
+        "100.25",
         "--call-end--",
         "",
       ].join("\n"),

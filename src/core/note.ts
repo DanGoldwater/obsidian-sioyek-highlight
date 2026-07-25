@@ -8,6 +8,8 @@ export interface ImportedHighlight {
   text: string;
   comment?: string;
   page: number;
+  pageX?: number;
+  pageY?: number;
   beginX: number;
   beginY: number;
   endX: number;
@@ -59,8 +61,9 @@ function renderManagedSection(highlights: ImportedHighlight[], sourcePath: strin
   const entries = highlights.map((highlight) => {
     const query = new URLSearchParams({
       path: sourcePath,
-      x: String(highlight.beginX),
-      y: String(highlight.beginY),
+      page: String(highlight.page),
+      x: String(highlight.pageX ?? highlight.beginX),
+      y: String(highlight.pageY ?? highlight.beginY),
       id: highlight.id,
     });
     const lines = [

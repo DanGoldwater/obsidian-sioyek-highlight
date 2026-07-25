@@ -11,8 +11,8 @@ describe("managed highlight synchronization", () => {
   it("replaces only the unambiguous managed section in document order", () => {
     const before = `---\ntitle: My title\n---\nUser before  \n${START_MARKER}\nstale\n${END_MARKER}\n\nUser after\n`;
     const highlights = [
-      { id: "later", text: "Second", comment: "A thought", page: 2, beginX: 3, beginY: 20, endX: 5, endY: 21 },
-      { id: "earlier", text: "First", page: 1, beginX: 1, beginY: 10, endX: 2, endY: 11 },
+      { id: "later", text: "Second", comment: "A thought", page: 2, pageX: 203, pageY: 20, beginX: 3, beginY: 520, endX: 5, endY: 521 },
+      { id: "earlier", text: "First", page: 1, pageX: 201, pageY: 10, beginX: 1, beginY: 10, endX: 2, endY: 11 },
     ];
 
     const after = updateManagedSection(before, highlights, "/Vault/Papers/Ünicode name.pdf");
@@ -24,6 +24,7 @@ describe("managed highlight synchronization", () => {
     expect(after.indexOf("> First")).toBeLessThan(after.indexOf("> Second"));
     expect(after).toContain("**Comment:** A thought");
     expect(after).toContain("id=earlier");
+    expect(after).toContain("page=2&x=203&y=20");
     expect(after).toContain("%C3%9Cnicode+name.pdf");
     expect(updateManagedSection(after, highlights, "/Vault/Papers/Ünicode name.pdf")).toBe(after);
   });

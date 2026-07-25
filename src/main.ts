@@ -69,7 +69,14 @@ export default class SioyekHighlightsPlugin extends Plugin {
     this.registerObsidianProtocolHandler("sioyek-highlight", async (params) => {
       const x = Number(params.x);
       const y = Number(params.y);
-      if (!params.path || !Number.isFinite(x) || !Number.isFinite(y)) {
+      const page = Number(params.page);
+      if (
+        !params.path ||
+        !Number.isInteger(page) ||
+        page < 1 ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y)
+      ) {
         new Notice("Sioyek Highlights: invalid source link");
         return;
       }
@@ -77,6 +84,7 @@ export default class SioyekHighlightsPlugin extends Plugin {
         await openExactPosition(
           this.settings.executablePath || defaultSioyekExecutable(),
           params.path,
+          page,
           x,
           y,
         );

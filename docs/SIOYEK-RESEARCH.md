@@ -59,17 +59,17 @@ highlight's page from `selection_begin.y`. Since the database does not store a
 page number, the plugin reads PDF page dimensions and performs the equivalent
 cumulative-height calculation.
 
-Sioyek's CLI accepts `--page`, `--xloc`, and `--yloc`, but its remote
-`set_view_state` command accepts absolute x/y offsets. Source links use an
-Obsidian protocol handler, launch/focus the PDF with an argument array (never a
-shell command), then send `set_view_state` to the single Sioyek instance. This
-preserves spaces and non-ASCII paths and navigates to the finer-grained absolute
-highlight position.
+Sioyek's CLI accepts `--page`, `--xloc`, and `--yloc`. Source links use an
+Obsidian protocol handler and launch/focus the PDF with those page-relative
+coordinates in an argument array (never a shell command). This is supported by
+stable Sioyek 2.0 and current builds, preserves spaces and non-ASCII paths, and
+navigates to the finer-grained highlight position in one invocation without a
+single-instance startup race.
 
 Evidence:
 
 - [page calculation from highlight y](https://github.com/ahrm/sioyek/blob/eccdb74fa7ea5c20f338461bdbaf3547c277882f/pdf_viewer/document.cpp#L2447-L2455)
-- [`set_view_state` implementation](https://github.com/ahrm/sioyek/blob/eccdb74fa7ea5c20f338461bdbaf3547c277882f/pdf_viewer/input.cpp#L1594-L1624)
+- [CLI position options](https://github.com/ahrm/sioyek/blob/eccdb74fa7ea5c20f338461bdbaf3547c277882f/pdf_viewer/utils.cpp#L1958-L1971)
 - [single-instance remote argument forwarding](https://github.com/ahrm/sioyek/blob/eccdb74fa7ea5c20f338461bdbaf3547c277882f/pdf_viewer/main.cpp#L786-L810)
 
 ## Observation and consistency
@@ -87,8 +87,7 @@ interfere with Sioyek's writer.
 
 ## Degradation
 
-Exact absolute positioning depends on the current `set_view_state` remote
-command. If the executable is missing, the custom database is incompatible, or
-a future Sioyek removes that command/schema, the plugin reports an error and
+Exact positioning depends on Sioyek's page/x/y CLI options. If the executable is
+missing, the custom database is incompatible, or a future Sioyek removes that interface/schema, the plugin reports an error and
 preserves note data. It does not silently degrade exact links to page-only
 links, because that would violate the product requirement.

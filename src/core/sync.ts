@@ -45,6 +45,8 @@ export async function syncHighlightsToVault(
             text: row.text,
             comment: row.comment,
             page: location.page,
+            pageX: location.x,
+            pageY: location.y,
             beginX: row.beginX,
             beginY: row.beginY,
             endX: row.endX,
