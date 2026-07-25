@@ -1,0 +1,9 @@
+{
+  "id": "sioyek-highlights",
+  "name": "Sioyek Highlights",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Keeps sibling notes for vault PDFs synchronized with Sioyek highlights.",
+  "author": "Dan",
+  "isDesktopOnly": true
+}
