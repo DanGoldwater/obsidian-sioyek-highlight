@@ -58,7 +58,7 @@ async function main() {
   const vault = new DiskVault(vaultRoot);
   const instance = new plugin.default(
     { vault },
-    { dir: ".obsidian/plugins/sioyek-highlights" },
+    { id: "sioyek-highlights" },
   );
   instance.settings = {
     excludedFolders: ["Attachments"],
@@ -80,6 +80,7 @@ class DiskVault {
   constructor(basePath) {
     this.adapter = new FileSystemAdapter(basePath);
     this.basePath = basePath;
+    this.configDir = ".obsidian";
   }
   getFiles() {
     return fs

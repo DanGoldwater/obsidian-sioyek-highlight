@@ -132,7 +132,13 @@ export default class SioyekHighlightsPlugin extends Plugin {
       }
       const basePath = this.vaultBasePath();
       const databasePath = this.settings.databasePath || defaultSioyekDatabasePath();
-      const wasmPath = path.join(basePath, this.manifest.dir ?? "", "sql-wasm.wasm");
+      const wasmPath = path.join(
+        basePath,
+        this.app.vault.configDir,
+        "plugins",
+        this.manifest.id,
+        "sql-wasm.wasm",
+      );
       const rows = await readSioyekHighlights(databasePath, wasmPath);
       await syncHighlightsToVault(
         this.app.vault,
