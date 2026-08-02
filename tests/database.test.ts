@@ -25,7 +25,7 @@ describe("Sioyek database adapter", () => {
     await writeFile(target, db.export());
     db.close();
 
-    const rows = await readSioyekHighlights(target, wasmPath);
+    const rows = await readSioyekHighlights(target);
 
     expect(rows).toEqual([expect.objectContaining({
       documentPath: "e7d1e0bc211f76df27389d4d1199dcee",
@@ -50,7 +50,7 @@ describe("Sioyek database adapter", () => {
     await writeFile(target, db.export());
     db.close();
 
-    expect(await readSioyekHighlights(target, wasmPath)).toEqual([
+    expect(await readSioyekHighlights(target)).toEqual([
       expect.objectContaining({ id: "legacy:42", text: "legacy text", comment: undefined }),
     ]);
   });
@@ -65,6 +65,6 @@ describe("Sioyek database adapter", () => {
   it("rejects an unreadable schema rather than treating it as no highlights", async () => {
     const target = path.join(await mkdtemp(path.join(tmpdir(), "not-sioyek-")), "shared.db");
     await writeFile(target, await readFile(wasmPath));
-    await expect(readSioyekHighlights(target, wasmPath)).rejects.toThrow();
+    await expect(readSioyekHighlights(target)).rejects.toThrow();
   });
 });

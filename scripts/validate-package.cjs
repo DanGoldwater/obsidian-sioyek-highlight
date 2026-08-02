@@ -18,6 +18,12 @@ class Plugin {
     this.app = app;
     this.manifest = manifest;
   }
+  async loadData() { return this._data; }
+  addSettingTab() {}
+  addCommand() {}
+  registerEvent() {}
+  registerObsidianProtocolHandler() {}
+  registerInterval(intervalId) { clearInterval(intervalId); }
 }
 class PluginSettingTab {}
 class Setting {}
@@ -40,6 +46,7 @@ class FileSystemAdapter {
   }
 }
 const notices = [];
+global.window ??= { setInterval };
 class Notice {
   constructor(message) {
     notices.push(message);
@@ -59,9 +66,10 @@ async function main() {
   const configDir = ".vault-1-config";
   const pluginDir = path.join(vaultRoot, configDir, "plugins", "sioyek-highlights");
   await fsp.mkdir(pluginDir, { recursive: true });
-  await Promise.all(["main.js", "manifest.json", "sql-wasm.wasm", "pdf.worker.mjs"].map(
+  await Promise.all(["main.js", "manifest.json", "pdf.worker.mjs"].map(
     (artifact) => fsp.copyFile(artifact, path.join(pluginDir, artifact)),
   ));
+  await fsp.rm(path.join(pluginDir, "sql-wasm.wasm"), { force: true });
 
   const plugin = require(path.join(pluginDir, "main.js"));
   if (typeof plugin.default !== "function") {
@@ -69,16 +77,20 @@ async function main() {
   }
   const vault = new DiskVault(vaultRoot, configDir);
   const instance = new plugin.default(
-    { vault },
+    {
+      vault,
+      workspace: { onLayoutReady() {} },
+    },
     { id: "sioyek-highlights" },
   );
-  instance.settings = {
+  instance._data = {
     excludedFolders: ["Attachments"],
     databasePath: path.join(vaultRoot, "sioyek-shared.db"),
     executablePath: "",
     pollIntervalSeconds: 3,
     moveConflicts: {},
   };
+  await instance.onload();
   await instance.syncAll();
   if (notices.length) throw new Error(`production bundle reported: ${notices.join("; ")}`);
   const note = await fsp.readFile(path.join(vaultRoot, "Papers", "Adopted Ünicode.md"), "utf8");
@@ -100,6 +112,7 @@ class DiskVault {
       .filter((entry) => entry.isFile())
       .map((entry) => new TFile(path.relative(this.basePath, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/")));
   }
+  on() { return {}; }
   getAbstractFileByPath(filePath) {
     return fs.existsSync(path.join(this.basePath, filePath)) ? new TFile(filePath) : null;
   }

@@ -14,8 +14,7 @@ bun run build
 bun run smoke
 ```
 
-The production artifacts are `main.js`, `manifest.json`, `sql-wasm.wasm`, and
-`pdf.worker.mjs`.
+The production artifacts are `main.js`, `manifest.json`, and `pdf.worker.mjs`.
 Copy them to `.obsidian/plugins/sioyek-highlights/` in a vault.
 
 The checked-in [`smoke-vault`](smoke-vault) is a dummy Obsidian vault. Its

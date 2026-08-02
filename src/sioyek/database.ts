@@ -1,7 +1,11 @@
 import { readFile, stat } from "node:fs/promises";
 import { homedir, platform } from "node:os";
 import path from "node:path";
-import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
+// Use sql.js's asm build rather than its WebAssembly build.  Community-plugin
+// installers are allowed to install only main.js and manifest.json; depending
+// on a separate sql-wasm.wasm file made plugin activation fail immediately
+// when that optional asset was not copied alongside the bundle.
+import initSqlJs, { type Database, type SqlJsStatic } from "sql.js/dist/sql-asm.js";
 
 export interface SioyekRow {
   documentPath: string;
@@ -31,7 +35,6 @@ export function defaultSioyekDatabasePath(
 
 export async function readSioyekHighlights(
   databasePath: string,
-  wasmPath: string,
 ): Promise<SioyekRow[]> {
   const before = await stableStat(databasePath);
   const key = `${before.size}:${before.mtimeMs}`;
@@ -42,13 +45,9 @@ export async function readSioyekHighlights(
   if (after.size !== before.size || after.mtimeMs !== before.mtimeMs) {
     throw new Error("Sioyek database changed while it was being read; retrying on the next sync");
   }
-  // Obsidian executes plugins in Electron's renderer process. In that runtime
-  // sql.js treats locateFile() as a browser URL and tries to fetch an absolute
-  // filesystem path, which cannot work. Load the packaged module ourselves and
-  // hand its bytes to Emscripten so no fetch/path heuristic is involved.
-  const SQL = await (sqlPromise ??= readFile(wasmPath).then((wasmFile) =>
-    initSqlJs({ wasmBinary: Uint8Array.from(wasmFile).buffer })
-  ));
+  // This build is entirely JavaScript, so initialization does not fetch or
+  // read a companion file from the installed plugin directory.
+  const SQL = await (sqlPromise ??= initSqlJs());
   let db: Database | undefined;
   try {
     db = new SQL.Database(bytes);

@@ -1,5 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export interface PageLocation {
   page: number;
@@ -8,6 +8,11 @@ export interface PageLocation {
 }
 
 const pageGeometryCache = new Map<string, { key: string; widths: number[]; heights: number[] }>();
+
+/** Set the URL of the worker shipped next to the plugin bundle. */
+export function configurePdfWorker(workerSource: string): void {
+  GlobalWorkerOptions.workerSrc = workerSource;
+}
 
 export async function locatePdfPosition(
   pdfPath: string,

@@ -45,12 +45,11 @@ await makeDatabase(dbPath, localDbPath, path.join(papers, "Adopted Ünicode.pdf"
 
 await copyFile("main.js", path.join(pluginDir, "main.js"));
 await copyFile("manifest.json", path.join(pluginDir, "manifest.json"));
-await copyFile("sql-wasm.wasm", path.join(pluginDir, "sql-wasm.wasm"));
 await copyFile("pdf.worker.mjs", path.join(pluginDir, "pdf.worker.mjs"));
 
 const vault = new DiskVault(root);
 await discoverPdfs(vault, ["Attachments/"]);
-const rows = await readSioyekHighlights(dbPath, wasm);
+const rows = await readSioyekHighlights(dbPath);
 const problems: unknown[] = [];
 await syncHighlightsToVault(vault, root, rows, ["Attachments"], (problem) => problems.push(problem));
 if (problems.length) throw new Error(`Smoke sync problems: ${JSON.stringify(problems)}`);
@@ -71,7 +70,7 @@ assert(once.includes("Page 1") && once.includes("Page 2"), "PDF page numbers wer
 assert(once === twice, "second synchronization changed an unchanged note");
 
 await updateDatabase(dbPath);
-const updatedRows = await readSioyekHighlights(dbPath, wasm);
+const updatedRows = await readSioyekHighlights(dbPath);
 await syncHighlightsToVault(vault, root, updatedRows, ["Attachments"], (problem) => problems.push(problem));
 const updated = await readFile(path.join(papers, "Adopted Ünicode.md"), "utf8");
 assert(updated.includes("**Comment:** edited smoke comment"), "edited comment was not reconciled");
@@ -82,7 +81,7 @@ await makeLegacyDatabase(legacyDbPath, path.join(papers, "Adopted Ünicode.pdf")
 await syncHighlightsToVault(
   vault,
   root,
-  await readSioyekHighlights(legacyDbPath, wasm),
+  await readSioyekHighlights(legacyDbPath),
   ["Attachments"],
   (problem) => problems.push(problem),
 );
@@ -94,7 +93,7 @@ assert(
 
 const validDatabase = await readFile(dbPath);
 await writeFile(dbPath, "not a sqlite database");
-await expectFailure(() => readSioyekHighlights(dbPath, wasm), "corrupt Sioyek data was accepted");
+await expectFailure(() => readSioyekHighlights(dbPath), "corrupt Sioyek data was accepted");
 assert(
   (await readFile(path.join(papers, "Adopted Ünicode.md"), "utf8")) === legacy,
   "a source read failure erased the last imported snapshot",

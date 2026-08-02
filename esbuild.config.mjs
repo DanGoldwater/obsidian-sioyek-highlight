@@ -18,7 +18,6 @@ const context = await esbuild.context({
 if (production) {
   await context.rebuild();
   await context.dispose();
-  await copyFile("node_modules/sql.js/dist/sql-wasm.wasm", "sql-wasm.wasm");
   await copyFile("node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs", "pdf.worker.mjs");
 } else {
   await context.watch();
