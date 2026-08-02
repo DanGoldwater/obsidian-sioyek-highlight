@@ -50,12 +50,19 @@ Module._load = function load(request, parent, isMain) {
 };
 
 async function main() {
-  const plugin = require("../main.js");
+  const vaultRoot = path.resolve("smoke-vault");
+  const configDir = ".vault-1-config";
+  const pluginDir = path.join(vaultRoot, configDir, "plugins", "sioyek-highlights");
+  await fsp.mkdir(pluginDir, { recursive: true });
+  await Promise.all(["main.js", "manifest.json", "sql-wasm.wasm", "pdf.worker.mjs"].map(
+    (artifact) => fsp.copyFile(artifact, path.join(pluginDir, artifact)),
+  ));
+
+  const plugin = require(path.join(pluginDir, "main.js"));
   if (typeof plugin.default !== "function") {
     throw new Error("main.js does not expose an Obsidian plugin as its default CommonJS export");
   }
-  const vaultRoot = path.resolve("smoke-vault");
-  const vault = new DiskVault(vaultRoot);
+  const vault = new DiskVault(vaultRoot, configDir);
   const instance = new plugin.default(
     { vault },
     { id: "sioyek-highlights" },
@@ -77,10 +84,10 @@ async function main() {
 }
 
 class DiskVault {
-  constructor(basePath) {
+  constructor(basePath, configDir) {
     this.adapter = new FileSystemAdapter(basePath);
     this.basePath = basePath;
-    this.configDir = ".obsidian";
+    this.configDir = configDir;
   }
   getFiles() {
     return fs
