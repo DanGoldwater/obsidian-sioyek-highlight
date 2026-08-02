@@ -8,6 +8,7 @@ section.
 
 ```sh
 bun install
+bun run typecheck
 bun run test
 bun run build
 bun run smoke

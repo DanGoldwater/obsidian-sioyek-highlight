@@ -1,23 +1,23 @@
 import type { DiscoveryVault, VaultFile } from "./discovery";
 import { markSourceMissing } from "./note";
 
-export interface LifecycleVault extends DiscoveryVault {
-  rename(file: any, newPath: string): Promise<void>;
+export interface LifecycleVault<TFile extends VaultFile = VaultFile> extends DiscoveryVault {
+  rename(file: TFile, newPath: string): Promise<void>;
 }
 
 export type MoveSiblingResult =
   | { status: "moved" | "unchanged"; oldNotePath: string; newNotePath: string }
   | { status: "conflict"; oldNotePath: string; newNotePath: string };
 
-export async function moveSiblingNote(
-  vault: LifecycleVault,
+export async function moveSiblingNote<TFile extends VaultFile>(
+  vault: LifecycleVault<TFile>,
   oldPdfPath: string,
   newPdfPath: string,
 ): Promise<MoveSiblingResult> {
   const oldNotePath = siblingNotePath(oldPdfPath);
   const newNotePath = siblingNotePath(newPdfPath);
   if (oldNotePath === newNotePath) return { status: "unchanged", oldNotePath, newNotePath };
-  const oldNote = vault.getAbstractFileByPath(oldNotePath) as VaultFile | null;
+  const oldNote = vault.getAbstractFileByPath(oldNotePath) as TFile | null;
   if (!oldNote) return { status: "unchanged", oldNotePath, newNotePath };
   if (vault.getAbstractFileByPath(newNotePath)) {
     return { status: "conflict", oldNotePath, newNotePath };

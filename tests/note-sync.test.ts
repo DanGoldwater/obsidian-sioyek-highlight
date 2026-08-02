@@ -15,7 +15,7 @@ describe("managed highlight synchronization", () => {
       { id: "earlier", text: "First", page: 1, pageX: 201, pageY: 10, beginX: 1, beginY: 10, endX: 2, endY: 11 },
     ];
 
-    const after = updateManagedSection(before, highlights, "/Vault/Papers/Ünicode name.pdf");
+    const after = updateManagedSection(before, highlights, "Papers/Ünicode name.pdf");
 
     expect(after.slice(0, after.indexOf(START_MARKER))).toBe(before.slice(0, before.indexOf(START_MARKER)));
     expect(after.slice(after.indexOf(END_MARKER) + END_MARKER.length)).toBe(
@@ -25,8 +25,9 @@ describe("managed highlight synchronization", () => {
     expect(after).toContain("**Comment:** A thought");
     expect(after).toContain("id=earlier");
     expect(after).toContain("page=2&x=203&y=20");
-    expect(after).toContain("%C3%9Cnicode+name.pdf");
-    expect(updateManagedSection(after, highlights, "/Vault/Papers/Ünicode name.pdf")).toBe(after);
+    expect(after).toContain("path=Papers%2F%C3%9Cnicode+name.pdf");
+    expect(after).not.toContain("/Vault/");
+    expect(updateManagedSection(after, highlights, "Papers/Ünicode name.pdf")).toBe(after);
   });
 
   it("fails safely when markers are damaged or ambiguous", () => {

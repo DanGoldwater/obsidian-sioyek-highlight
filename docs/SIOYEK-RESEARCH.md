@@ -37,9 +37,11 @@ Comments are imported when the Sioyek schema exposes them.
 
 `uuid` is current Sioyek's stable highlight identity. `begin_y`, then `begin_x`, provides
 document order; UUID is used as the deterministic final tie-breaker. The text
-annotation is the comment. Highlights are related to documents by the stored
-path. The plugin only accepts an exact normalized absolute-path match and does
-not guess by basename.
+annotation is the comment. In real `shared.db` snapshots, `document_path` is
+the PDF's MD5 checksum; the per-machine `local.db` `document_hash` table maps
+paths to that checksum. The plugin hashes vault PDFs and matches the checksum,
+so it works even before a local Sioyek path mapping exists and never relies on
+another machine's absolute paths.
 
 The schema is an internal Sioyek implementation detail, not a documented public
 API. Therefore the plugin explicitly supports and tests both known schemas,

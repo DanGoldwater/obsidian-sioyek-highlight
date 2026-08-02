@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import initSqlJs from "sql.js";
 import { describe, expect, it } from "vitest";
@@ -17,17 +18,17 @@ describe("Sioyek database adapter", () => {
       begin_x real, begin_y real, end_x real, end_y real
     )`);
     db.run("INSERT INTO highlights (document_path, desc, text_annot, type, creation_time, modification_time, uuid, begin_x, begin_y, end_x, end_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
-      "/vault/Papers/Book.pdf", "quoted text", "my comment", "a",
+      "e7d1e0bc211f76df27389d4d1199dcee", "quoted text", "my comment", "a",
       "2026-01-01", "2026-01-02", "uuid-1", 12.5, 42, 30, 50,
     ]);
-    const target = path.join("/tmp", `sioyek-test-${process.pid}.db`);
+    const target = path.join(await mkdtemp(path.join(tmpdir(), "sioyek-test-")), "shared.db");
     await writeFile(target, db.export());
     db.close();
 
     const rows = await readSioyekHighlights(target, wasmPath);
 
     expect(rows).toEqual([expect.objectContaining({
-      documentPath: "/vault/Papers/Book.pdf",
+      documentPath: "e7d1e0bc211f76df27389d4d1199dcee",
       text: "quoted text",
       comment: "my comment",
       id: "uuid-1",
@@ -43,9 +44,9 @@ describe("Sioyek database adapter", () => {
       begin_x real, begin_y real, end_x real, end_y real
     )`);
     db.run("INSERT INTO highlights VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
-      42, "/vault/Book.pdf", "legacy text", "b", 1, 2, 3, 4,
+      42, "e7d1e0bc211f76df27389d4d1199dcee", "legacy text", "b", 1, 2, 3, 4,
     ]);
-    const target = path.join("/tmp", `sioyek-v2-${process.pid}.db`);
+    const target = path.join(await mkdtemp(path.join(tmpdir(), "sioyek-v2-")), "shared.db");
     await writeFile(target, db.export());
     db.close();
 
@@ -62,7 +63,7 @@ describe("Sioyek database adapter", () => {
   });
 
   it("rejects an unreadable schema rather than treating it as no highlights", async () => {
-    const target = path.join("/tmp", `not-sioyek-${process.pid}.db`);
+    const target = path.join(await mkdtemp(path.join(tmpdir(), "not-sioyek-")), "shared.db");
     await writeFile(target, await readFile(wasmPath));
     await expect(readSioyekHighlights(target, wasmPath)).rejects.toThrow();
   });

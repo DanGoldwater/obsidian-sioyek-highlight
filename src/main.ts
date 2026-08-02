@@ -14,6 +14,7 @@ import { syncHighlightsToVault } from "./core/sync";
 import { defaultSioyekDatabasePath, readSioyekHighlights } from "./sioyek/database";
 import { defaultSioyekExecutable, openExactPosition } from "./sioyek/launch";
 import { CoalescingRunner } from "./core/coalescing-runner";
+import { resolveVaultSourcePath } from "./core/source-path";
 
 interface SioyekSettings {
   excludedFolders: string[];
@@ -80,10 +81,15 @@ export default class SioyekHighlightsPlugin extends Plugin {
         new Notice("Sioyek Highlights: invalid source link");
         return;
       }
+      const sourcePath = resolveVaultSourcePath(this.vaultBasePath(), params.path);
+      if (!sourcePath) {
+        new Notice("Sioyek Highlights: source link is outside this vault");
+        return;
+      }
       try {
         await openExactPosition(
           this.settings.executablePath || defaultSioyekExecutable(),
-          params.path,
+          sourcePath,
           page,
           x,
           y,
@@ -159,7 +165,7 @@ export default class SioyekHighlightsPlugin extends Plugin {
     if (!isEligiblePdf(pdf, this.settings.excludedFolders)) return;
     this.managedPdfPaths.add(pdf.path);
     if (wasManaged) {
-      const result = await moveSiblingNote(this.app.vault, oldPdfPath, pdf.path);
+      const result = await moveSiblingNote<TFile>(this.app.vault, oldPdfPath, pdf.path);
       if (result.status === "conflict") {
         this.settings.moveConflicts[pdf.path] = result.oldNotePath;
         await this.saveData(this.settings);

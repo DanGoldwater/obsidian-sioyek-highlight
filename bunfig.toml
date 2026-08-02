@@ -1,0 +1,4 @@
+[install]
+# Keep this public plugin independent of any developer-machine CodeArtifact
+# configuration. Bun otherwise inherits the configured default registry.
+registry = "https://registry.npmjs.org/"

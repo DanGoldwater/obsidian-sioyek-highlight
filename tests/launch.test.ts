@@ -16,9 +16,18 @@ describe("exact Sioyek source links", () => {
     await chmod(executable, 0o755);
 
     await openExactPosition(executable, "/vault/Papers/Ünicode book.pdf", 2, 212.5, 100.25);
-    await new Promise((resolve) => setTimeout(resolve, 100));
 
-    expect(await readFile(log, "utf8")).toBe(
+    await expect.poll(
+      async () => {
+        try {
+          return await readFile(log, "utf8");
+        } catch (error: unknown) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+          throw error;
+        }
+      },
+      { timeout: 1_000 },
+    ).toBe(
       [
         "/vault/Papers/Ünicode book.pdf",
         "--page",
