@@ -3,6 +3,11 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
 
+// Obsidian runs community plugins in Electron's renderer process. sql.js uses
+// this flag to choose between filesystem reads and browser fetch(), so the
+// package test must expose the same runtime branch as Obsidian itself.
+Object.defineProperty(process, "type", { value: "renderer", configurable: true });
+
 // Obsidian's Electron renderer supplies these browser geometry primitives.
 global.DOMMatrix ??= class DOMMatrix {};
 global.ImageData ??= class ImageData {};

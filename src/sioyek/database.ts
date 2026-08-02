@@ -42,7 +42,13 @@ export async function readSioyekHighlights(
   if (after.size !== before.size || after.mtimeMs !== before.mtimeMs) {
     throw new Error("Sioyek database changed while it was being read; retrying on the next sync");
   }
-  const SQL = await (sqlPromise ??= initSqlJs({ locateFile: () => wasmPath }));
+  // Obsidian executes plugins in Electron's renderer process. In that runtime
+  // sql.js treats locateFile() as a browser URL and tries to fetch an absolute
+  // filesystem path, which cannot work. Load the packaged module ourselves and
+  // hand its bytes to Emscripten so no fetch/path heuristic is involved.
+  const SQL = await (sqlPromise ??= readFile(wasmPath).then((wasmFile) =>
+    initSqlJs({ wasmBinary: Uint8Array.from(wasmFile).buffer })
+  ));
   let db: Database | undefined;
   try {
     db = new SQL.Database(bytes);
