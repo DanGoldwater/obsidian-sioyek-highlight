@@ -1,5 +1,10 @@
 import { readFile, stat } from "node:fs/promises";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
+// Obsidian serves community plugins from app://obsidian.md and Electron blocks
+// PDF.js from importing a worker via a file:// URL. Bundle the worker handler
+// into main.js so PDF.js can use its supported in-process worker path without
+// attempting to load a local resource at runtime.
+import "pdfjs-dist/legacy/build/pdf.worker.mjs";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export interface PageLocation {
   page: number;
@@ -8,11 +13,6 @@ export interface PageLocation {
 }
 
 const pageGeometryCache = new Map<string, { key: string; widths: number[]; heights: number[] }>();
-
-/** Set the URL of the worker shipped next to the plugin bundle. */
-export function configurePdfWorker(workerSource: string): void {
-  GlobalWorkerOptions.workerSrc = workerSource;
-}
 
 export async function locatePdfPosition(
   pdfPath: string,

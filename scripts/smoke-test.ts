@@ -45,7 +45,6 @@ await makeDatabase(dbPath, localDbPath, path.join(papers, "Adopted Ünicode.pdf"
 
 await copyFile("main.js", path.join(pluginDir, "main.js"));
 await copyFile("manifest.json", path.join(pluginDir, "manifest.json"));
-await copyFile("pdf.worker.mjs", path.join(pluginDir, "pdf.worker.mjs"));
 
 const vault = new DiskVault(root);
 await discoverPdfs(vault, ["Attachments/"]);

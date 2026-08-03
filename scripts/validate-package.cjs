@@ -66,7 +66,7 @@ async function main() {
   const configDir = ".vault-1-config";
   const pluginDir = path.join(vaultRoot, configDir, "plugins", "sioyek-highlights");
   await fsp.mkdir(pluginDir, { recursive: true });
-  await Promise.all(["main.js", "manifest.json", "pdf.worker.mjs"].map(
+  await Promise.all(["main.js", "manifest.json"].map(
     (artifact) => fsp.copyFile(artifact, path.join(pluginDir, artifact)),
   ));
   await fsp.rm(path.join(pluginDir, "sql-wasm.wasm"), { force: true });
@@ -74,6 +74,10 @@ async function main() {
   const plugin = require(path.join(pluginDir, "main.js"));
   if (typeof plugin.default !== "function") {
     throw new Error("main.js does not expose an Obsidian plugin as its default CommonJS export");
+  }
+  const bundle = await fsp.readFile(path.join(pluginDir, "main.js"), "utf8");
+  if (!bundle.includes("pdfjsWorker")) {
+    throw new Error("main.js does not contain the bundled PDF.js worker handler");
   }
   const vault = new DiskVault(vaultRoot, configDir);
   const instance = new plugin.default(

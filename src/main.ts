@@ -7,8 +7,6 @@ import {
   TFile,
   type App,
 } from "obsidian";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { discoverPdfs, isEligiblePdf } from "./core/discovery";
 import { markSiblingSourceMissing, moveSiblingNote, siblingNotePath } from "./core/lifecycle";
 import { syncHighlightsToVault } from "./core/sync";
@@ -16,7 +14,6 @@ import { defaultSioyekDatabasePath, readSioyekHighlights } from "./sioyek/databa
 import { defaultSioyekExecutable, openExactPosition } from "./sioyek/launch";
 import { CoalescingRunner } from "./core/coalescing-runner";
 import { resolveVaultSourcePath } from "./core/source-path";
-import { configurePdfWorker } from "./core/page";
 
 interface SioyekSettings {
   excludedFolders: string[];
@@ -41,17 +38,6 @@ export default class SioyekHighlightsPlugin extends Plugin {
 
   async onload(): Promise<void> {
     this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData()) };
-    configurePdfWorker(
-      pathToFileURL(
-        path.join(
-          this.vaultBasePath(),
-          this.app.vault.configDir,
-          "plugins",
-          this.manifest.id,
-          "pdf.worker.mjs",
-        ),
-      ).href,
-    );
     this.addSettingTab(new SioyekSettingTab(this.app, this));
     this.addCommand({
       id: "sync-sioyek-highlights",
